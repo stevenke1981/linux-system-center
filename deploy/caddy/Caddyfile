@@ -1,0 +1,26 @@
+# Replace ops.example.com with your real domain (Caddy provisions automatic Let's Encrypt TLS)
+# Remember to add https://ops.example.com to ALLOWED_ORIGINS in /etc/linux-system-center/env
+
+ops.example.com {
+    encode zstd gzip
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+        Content-Security-Policy "default-src 'self'; connect-src 'self' wss: ws:; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:"
+        -Server
+    }
+
+    # Optional: restrict access to internal LAN / VPN CIDRs
+    # @blocked not remote_ip 127.0.0.1/8 10.0.0.0/8 192.168.0.0/16 100.64.0.0/10
+    # respond @blocked "Forbidden" 403
+
+    reverse_proxy 127.0.0.1:8000 {
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+        flush_interval -1
+    }
+}

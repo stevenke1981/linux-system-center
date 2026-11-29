@@ -1,0 +1,43 @@
+[Unit]
+Description=Linux System Center Web Console & PTY Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=lsc
+Group=lsc
+WorkingDirectory=/opt/linux-system-center
+EnvironmentFile=/etc/linux-system-center/env
+Environment=PYTHONPATH=/opt/linux-system-center/backend
+ExecStart=/opt/linux-system-center/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=15s
+
+# Security Hardening (adjust ProtectSystem/CapabilityBoundingSet if delegating systemctl mutations)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryMax=512M
+TasksMax=128
+# Writable directory for optional persistent audit logs (e.g. AUDIT_LOG_PATH=/var/log/linux-system-center/audit.jsonl).
+# With ProtectSystem=strict, all other directories are read-only and PrivateTmp=true isolates /tmp.
+# If CONTROL_ALLOW_FILE_MUTATIONS=true is enabled for editing/uploading under specific FILE_MANAGER_ROOTS
+# (e.g. /opt/app/config or /etc/nginx/conf.d), append only those directories to ReadWritePaths below
+# (or set CONTROL_ALLOW_FILE_MUTATIONS=false for strictly read-only file browsing):
+# ReadWritePaths=/var/log/linux-system-center /opt/app/config
+ReadWritePaths=/var/log/linux-system-center
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=linux-system-center
+
+[Install]
+WantedBy=multi-user.target

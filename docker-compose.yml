@@ -1,0 +1,65 @@
+services:
+  linux-system-center:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: linux-system-center
+    restart: unless-stopped
+    ports:
+      # Bind to localhost by default; place behind Caddy/Nginx with TLS for remote access.
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - .env
+    environment:
+      PROVIDER_MODE: linux
+      CONTROL_MODE: linux
+      TERMINAL_MODE: linux
+      FILE_MANAGER_MODE: linux
+      HOST_PROC_PATH: /host/proc
+      HOST_SYS_PATH: /host/sys
+      OS_RELEASE_PATH: /host/os-release
+      # Optional v2.0 overrides (otherwise values from .env are used):
+      # REQUIRE_TELEMETRY_AUTH: "true"
+      # TELEMETRY_HISTORY_SIZE: "120"
+      # CONTROL_ALLOW_CONTAINER_MUTATIONS: "false"
+      # CONTROL_ALLOW_FILE_MUTATIONS: "false"
+      # FILE_MANAGER_ROOTS: /host/etc,/host/var/log,/tmp
+      # FILE_MAX_EDIT_BYTES: "1048576"
+      # FILE_MAX_TRANSFER_BYTES: "10485760"
+      # AUDIT_LOG_MAX_ENTRIES: "500"
+      # AUDIT_LOG_PATH: /var/log/linux-system-center/audit.jsonl
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /etc/os-release:/host/os-release:ro
+      # Optional v2.0 read-only host mounts for Sandboxed File Manager (pair with FILE_MANAGER_ROOTS above):
+      # - /etc:/host/etc:ro
+      # - /var/log:/host/var/log:ro
+      # Optional persistent JSONL audit log directory (required if AUDIT_LOG_PATH is set under read_only: true):
+      # - ./data/audit:/var/log/linux-system-center:rw
+      # Optional: uncomment ONLY if you accept exposing Docker daemon socket
+      # (use :ro for read-only container/logs inspection; start/stop/restart actions require :rw)
+      # - /var/run/docker.sock:/var/run/docker.sock:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 512m
+    pids_limit: 128
+
+  # Optional HA profile: enable with `docker compose --profile ha up -d --build`
+  redis:
+    image: redis:7-alpine
+    container_name: linux-system-center-redis
+    profiles: ["ha"]
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "no", "--save", "", "--maxmemory", "64mb", "--maxmemory-policy", "volatile-ttl"]
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 96m

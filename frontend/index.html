@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Linux System Center</title>
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <!-- Local self-hosted vendor styles (zero external CDN calls) -->
+  <link rel="stylesheet" href="/assets/vendor/xterm.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="status-dot" id="ws-dot" title="Telemetry WebSocket 狀態"></span>
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="3" width="20" height="14" rx="2" />
+          <path d="M8 21h8M12 17v4M7 8l3 3-3 3M13 14h4" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-title">Linux System Center <span class="brand-version">v2.0</span></h1>
+        <p class="brand-sub" id="host-meta">正在連線系統遙測串流...</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="mode-badge" class="badge badge-neutral">偵測模式中</span>
+      <span id="vendor-badge" class="badge badge-neutral">離線原生引擎</span>
+      <span id="token-badge" class="badge badge-warn">未設定 Token</span>
+      <button id="btn-open-token" type="button" class="btn btn-secondary">設定 API Token</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" aria-label="系統中心導覽列">
+      <div class="nav-section-label">系統總覽與控制</div>
+      <button type="button" data-tab="overview" class="nav-btn active">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="9" rx="1" />
+          <rect x="14" y="3" width="7" height="5" rx="1" />
+          <rect x="14" y="12" width="7" height="9" rx="1" />
+          <rect x="3" y="16" width="7" height="5" rx="1" />
+        </svg>
+        <span>總覽儀表板</span>
+      </button>
+      <button type="button" data-tab="processes" class="nav-btn">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M3 12h4l3-7 4 14 3-7h4" />
+        </svg>
+        <span>行程管理 (ps)</span>
+      </button>
+      <button type="button" data-tab="services" class="nav-btn">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+        <span>Systemd 服務</span>
+      </button>
+      <button type="button" data-tab="logs" class="nav-btn">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <path d="M14 2v6h6M8 13h8M8 17h6M8 9h2" />
+        </svg>
+        <span>系統日誌 (journalctl)</span>
+      </button>
+      <button type="button" data-tab="containers" class="nav-btn">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+          <path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12" />
+        </svg>
+        <span>Docker 容器</span>
+      </button>
+
+      <div class="nav-section-label">維運工具與安全</div>
+      <button type="button" data-tab="files" class="nav-btn">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        </svg>
+        <span>檔案管理器</span>
+      </button>
+      <button type="button" data-tab="network" class="nav-btn">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="5" r="2" />
+          <circle cx="5" cy="19" r="2" />
+          <circle cx="19" cy="19" r="2" />
+          <path d="M12 7v5M12 12l-7 5M12 12l7 5" />
+        </svg>
+        <span>網路與連接埠</span>
+      </button>
+      <button type="button" data-tab="terminal" class="nav-btn">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polyline points="4 17 10 11 4 5" />
+          <line x1="12" y1="19" x2="20" y2="19" />
+        </svg>
+        <span>Linux 終端機 (PTY)</span>
+      </button>
+      <button type="button" data-tab="audit" class="nav-btn">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+        <span>安全稽核日誌</span>
+      </button>
+    </aside>
+
+    <main class="content">
+      <div id="toast-box" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- 1. Overview -->
+      <section id="tab-overview" class="tab-panel stack">
+        <div class="kpi-grid">
+          <div class="card kpi-card kpi-cyan">
+            <div class="kpi-label">CPU 使用率</div>
+            <div class="kpi-value text-cyan tabular-nums" id="kpi-cpu">--%</div>
+            <div class="kpi-sub tabular-nums" id="kpi-load">Load: --</div>
+          </div>
+          <div class="card kpi-card kpi-emerald">
+            <div class="kpi-label">記憶體使用率</div>
+            <div class="kpi-value text-emerald tabular-nums" id="kpi-mem">--%</div>
+            <div class="kpi-sub tabular-nums" id="kpi-mem-detail">-- / --</div>
+          </div>
+          <div class="card kpi-card kpi-indigo">
+            <div class="kpi-label">核心數 / 架構</div>
+            <div class="kpi-value text-indigo tabular-nums" id="kpi-cores">--</div>
+            <div class="kpi-sub" id="kpi-arch">--</div>
+            <div class="kpi-sub truncate-line" id="kpi-cpu-model">CPU: --</div>
+          </div>
+          <div class="card kpi-card kpi-amber">
+            <div class="kpi-label">運行時間 / 溫度</div>
+            <div class="kpi-value text-amber tabular-nums" id="kpi-uptime">--</div>
+            <div class="kpi-sub tabular-nums" id="kpi-swap">Swap: --</div>
+            <div class="kpi-sub tabular-nums" id="kpi-temp">Temp: --</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header wrap-header">
+            <div>
+              <h2 class="card-title">CPU 與記憶體即時趨勢</h2>
+              <span class="muted-xs">透過 WebSocket 即時更新（背景共享採集環形緩衝）</span>
+            </div>
+            <div class="toolbar-group">
+              <label class="muted-xs" for="telemetry-interval">採樣間隔</label>
+              <select id="telemetry-interval" class="input-field input-sm">
+                <option value="1">1s</option>
+                <option value="2" selected>2s</option>
+                <option value="5">5s</option>
+                <option value="10">10s</option>
+              </select>
+              <button id="btn-telemetry-pause" type="button" class="btn btn-secondary btn-sm">暫停更新</button>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="telemetry-chart"></canvas></div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">各邏輯核心 CPU 負載</h2>
+              <span class="muted-xs">Per-Core %</span>
+            </div>
+            <div id="cpu-cores-grid" class="cores-grid"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">網路 RX / TX 即時吞吐趨勢</h2>
+              <span class="muted-xs">彙總速率 (Bytes/s)</span>
+            </div>
+            <div class="chart-wrap"><canvas id="network-chart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header wrap-header">
+              <h2 class="card-title">磁碟掛載點</h2>
+              <label class="checkbox-label muted-xs">
+                <input type="checkbox" id="disk-include-virtual" />
+                <span>顯示虛擬檔案系統</span>
+              </label>
+            </div>
+            <div id="disks-list" class="stack-sm"></div>
+          </div>
+          <div class="card table-scroll">
+            <div class="card-header">
+              <h2 class="card-title">網路介面即時吞吐</h2>
+              <span class="muted-xs">NIC Summary</span>
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr><th>介面</th><th>狀態</th><th>RX 速率</th><th>TX 速率</th></tr>
+              </thead>
+              <tbody id="net-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Processes -->
+      <section id="tab-processes" class="tab-panel hidden stack">
+        <div class="card toolbar">
+          <input id="proc-search" type="text" placeholder="搜尋行程名稱、PID、指令或使用者..." class="input-field grow" />
+          <select id="proc-sort" class="input-field w-40" aria-label="行程排序">
+            <option value="cpu">依 CPU% 排序</option>
+            <option value="memory">依記憶體排序</option>
+            <option value="pid">依 PID 排序</option>
+            <option value="name">依名稱排序</option>
+          </select>
+          <label class="checkbox-label muted-xs">
+            <input type="checkbox" id="proc-auto-refresh" />
+            <span>自動更新</span>
+          </label>
+          <button id="btn-refresh-procs" type="button" class="btn btn-primary">重新整理</button>
+        </div>
+        <div class="card table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>PID</th>
+                <th>PPID</th>
+                <th>使用者</th>
+                <th>名稱</th>
+                <th>狀態</th>
+                <th>CPU%</th>
+                <th>記憶體</th>
+                <th>指令列</th>
+                <th class="text-right">訊號操作</th>
+              </tr>
+            </thead>
+            <tbody id="procs-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3. Services -->
+      <section id="tab-services" class="tab-panel hidden stack">
+        <div class="card toolbar">
+          <input id="svc-search" type="text" placeholder="過濾 systemd 單元（如 nginx、docker）..." class="input-field grow" />
+          <select id="svc-state-filter" class="input-field w-40" aria-label="服務狀態篩選">
+            <option value="all">全部狀態 (all)</option>
+            <option value="active">active</option>
+            <option value="inactive">inactive</option>
+            <option value="failed">failed</option>
+          </select>
+          <button id="btn-refresh-svcs" type="button" class="btn btn-primary">重新整理</button>
+        </div>
+        <div class="card table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>單元名稱</th>
+                <th>載入 / 狀態</th>
+                <th>子狀態</th>
+                <th>描述</th>
+                <th class="text-right">控制</th>
+              </tr>
+            </thead>
+            <tbody id="svcs-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4. Logs -->
+      <section id="tab-logs" class="tab-panel hidden stack">
+        <div class="card toolbar">
+          <input id="log-unit" type="text" placeholder="單元（如 nginx.service）" class="input-field w-44" />
+          <select id="log-priority" class="input-field w-32" aria-label="日誌等級">
+            <option value="">全部等級</option>
+            <option value="emerg">emerg</option>
+            <option value="alert">alert</option>
+            <option value="crit">crit</option>
+            <option value="err">err</option>
+            <option value="warning">warning</option>
+            <option value="notice">notice</option>
+            <option value="info">info</option>
+            <option value="debug">debug</option>
+          </select>
+          <select id="log-since" class="input-field w-36" aria-label="時間範圍">
+            <option value="">全部時間</option>
+            <option value="15 min ago">15 min ago</option>
+            <option value="1 hour ago">1 hour ago</option>
+            <option value="6 hours ago">6 hours ago</option>
+            <option value="1 day ago">1 day ago</option>
+            <option value="7 days ago">7 days ago</option>
+          </select>
+          <input id="log-keyword" type="text" placeholder="關鍵字過濾..." class="input-field grow" />
+          <input id="log-lines" type="number" min="1" max="500" value="100" class="input-field w-24" aria-label="行數上限" />
+          <label class="checkbox-label muted-xs">
+            <input type="checkbox" id="log-live-tail" />
+            <span>即時追蹤</span>
+          </label>
+          <button id="btn-refresh-logs" type="button" class="btn btn-primary">查詢日誌</button>
+          <button id="btn-export-logs" type="button" class="btn btn-secondary">匯出</button>
+        </div>
+        <div class="card">
+          <div id="logs-container" class="logs-box"></div>
+        </div>
+      </section>
+
+      <!-- 5. Containers -->
+      <section id="tab-containers" class="tab-panel hidden stack">
+        <div class="card toolbar between">
+          <h2 class="card-title">Docker 容器清單與控制</h2>
+          <button id="btn-refresh-containers" type="button" class="btn btn-primary">重新整理</button>
+        </div>
+        <div id="containers-notice" class="hidden card notice-warn"></div>
+        <div class="card table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>名稱</th>
+                <th>映像檔</th>
+                <th>狀態</th>
+                <th>埠號對應</th>
+                <th class="text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody id="containers-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 6. Files -->
+      <section id="tab-files" class="tab-panel hidden stack">
+        <div class="card toolbar between">
+          <div class="toolbar-group grow">
+            <select id="file-root-select" class="input-field w-40" aria-label="沙盒根目錄"></select>
+            <nav id="file-breadcrumb" class="breadcrumb" aria-label="目錄路徑"></nav>
+          </div>
+          <div class="toolbar-group">
+            <button id="btn-file-mkdir" type="button" class="btn btn-secondary">新增資料夾</button>
+            <button id="btn-file-new" type="button" class="btn btn-secondary">新增檔案</button>
+            <input type="file" id="file-upload-input" class="hidden" />
+            <button id="btn-file-upload" type="button" class="btn btn-secondary">上傳檔案</button>
+            <button id="btn-file-refresh" type="button" class="btn btn-primary">重新整理</button>
+          </div>
+        </div>
+
+        <div class="files-workspace">
+          <div class="card table-scroll file-list-card">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>名稱</th>
+                  <th>大小</th>
+                  <th>權限</th>
+                  <th>修改時間</th>
+                  <th class="text-right">操作</th>
+                </tr>
+              </thead>
+              <tbody id="files-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="card file-editor-card">
+            <div class="file-editor-header">
+              <div class="file-editor-info">
+                <div id="file-editor-path" class="mono file-editor-path">未選取檔案</div>
+                <div id="file-editor-meta" class="muted-xs">請從左側目錄點選檔案以檢視或編輯</div>
+              </div>
+              <span id="file-editor-status" class="badge badge-neutral">待機中</span>
+            </div>
+            <textarea id="file-editor" class="input-field mono file-editor-area" spellcheck="false" placeholder="選取檔案後可在此檢視或編輯文字內容..."></textarea>
+            <div class="file-editor-footer">
+              <div class="toolbar-group">
+                <button id="btn-file-save" type="button" class="btn btn-primary">儲存檔案</button>
+                <button id="btn-file-download" type="button" class="btn btn-secondary">下載</button>
+                <button id="btn-file-rename" type="button" class="btn btn-secondary">重新命名</button>
+              </div>
+              <button id="btn-file-delete" type="button" class="btn btn-danger">刪除</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. Network -->
+      <section id="tab-network" class="tab-panel hidden stack">
+        <div class="card toolbar between">
+          <h2 class="card-title">網路介面與監聽連接埠</h2>
+          <button id="btn-refresh-network" type="button" class="btn btn-primary">重新整理</button>
+        </div>
+
+        <div class="kpi-grid kpi-grid-compact">
+          <div class="card kpi-card kpi-emerald">
+            <div class="kpi-label">啟用中網路介面 (UP)</div>
+            <div class="kpi-value text-emerald tabular-nums" id="net-up-count">--</div>
+          </div>
+          <div class="card kpi-card kpi-cyan">
+            <div class="kpi-label">監聽中連接埠數</div>
+            <div class="kpi-value text-cyan tabular-nums" id="net-port-count">--</div>
+          </div>
+        </div>
+
+        <div class="card table-scroll">
+          <div class="card-header">
+            <h2 class="card-title">監聽連接埠清單</h2>
+            <span class="muted-xs">TCP / UDP Listening Sockets</span>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>協定</th>
+                <th>位址</th>
+                <th>連接埠</th>
+                <th>狀態</th>
+                <th>Inode</th>
+              </tr>
+            </thead>
+            <tbody id="ports-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="card table-scroll">
+          <div class="card-header">
+            <h2 class="card-title">網路介面詳細統計</h2>
+            <span class="muted-xs">Cumulative &amp; Throughput</span>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>介面</th>
+                <th>狀態</th>
+                <th>總接收 (RX)</th>
+                <th>總傳送 (TX)</th>
+                <th>RX 速率</th>
+                <th>TX 速率</th>
+              </tr>
+            </thead>
+            <tbody id="net-detail-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 8. Terminal -->
+      <section id="tab-terminal" class="tab-panel hidden stack">
+        <div class="card p-sm term-tabs-shell">
+          <div id="term-tabs-bar" class="term-tabs-bar"></div>
+          <button id="btn-term-new" type="button" class="btn btn-secondary btn-sm">+ 新增終端分頁</button>
+        </div>
+
+        <div class="card toolbar between">
+          <div class="toolbar-group">
+            <select id="term-shell" class="input-field w-40" aria-label="Shell 執行檔">
+              <option value="/bin/bash">/bin/bash</option>
+              <option value="/bin/sh">/bin/sh</option>
+            </select>
+            <button id="btn-term-font-dec" type="button" class="btn btn-secondary btn-sm" title="縮小終端字體">A-</button>
+            <button id="btn-term-font-inc" type="button" class="btn btn-secondary btn-sm" title="放大終端字體">A+</button>
+            <button id="btn-term-clear" type="button" class="btn btn-secondary btn-sm">清空畫面</button>
+            <button id="btn-term-fullscreen" type="button" class="btn btn-secondary btn-sm">全螢幕</button>
+            <span id="term-status" class="badge badge-neutral">未連線</span>
+          </div>
+          <div class="toolbar-group">
+            <button id="btn-term-connect" type="button" class="btn btn-primary">建立連線</button>
+            <button id="btn-term-disconnect" type="button" class="btn btn-danger hidden">中斷連線</button>
+          </div>
+        </div>
+
+        <div class="card p-sm term-assist-bar">
+          <div class="term-strip-row">
+            <span class="strip-label muted-xs">常用指令</span>
+            <div id="term-snippets" class="chip-group">
+              <button type="button" class="btn-chip mono" data-cmd="uname -a">uname -a</button>
+              <button type="button" class="btn-chip mono" data-cmd="df -h">df -h</button>
+              <button type="button" class="btn-chip mono" data-cmd="free -h">free -h</button>
+              <button type="button" class="btn-chip mono" data-cmd="ps aux">ps aux</button>
+              <button type="button" class="btn-chip mono" data-cmd="ss -tulnp">ss -tulnp</button>
+            </div>
+          </div>
+          <div class="term-strip-row">
+            <span class="strip-label muted-xs">控制按鍵</span>
+            <div id="term-keys" class="chip-group">
+              <button type="button" class="btn-chip mono" data-key="ctrl-c">Ctrl+C</button>
+              <button type="button" class="btn-chip mono" data-key="ctrl-d">Ctrl+D</button>
+              <button type="button" class="btn-chip mono" data-key="ctrl-l">Ctrl+L</button>
+              <button type="button" class="btn-chip mono" data-key="tab">Tab</button>
+              <button type="button" class="btn-chip mono" data-key="esc">Esc</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="terminal-panel" class="card p-sm terminal-panel">
+          <div id="terminal-mount" class="terminal-box"></div>
+        </div>
+
+        <div class="card table-scroll">
+          <div class="card-header">
+            <h2 class="card-title">作用中終端機工作階段 (PTY Sessions)</h2>
+            <button id="btn-refresh-sessions" type="button" class="btn btn-secondary btn-sm">重新整理</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Session ID</th>
+                <th>Shell</th>
+                <th>視窗尺寸</th>
+                <th>來源 IP</th>
+                <th>PID</th>
+                <th>最後活動</th>
+                <th class="text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody id="term-sessions-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 9. Audit -->
+      <section id="tab-audit" class="tab-panel hidden stack">
+        <div class="card toolbar between">
+          <div class="toolbar-group">
+            <label class="muted-xs" for="audit-category-filter">事件類別</label>
+            <select id="audit-category-filter" class="input-field w-44">
+              <option value="">全部類別</option>
+              <option value="auth">auth</option>
+              <option value="process">process</option>
+              <option value="service">service</option>
+              <option value="container">container</option>
+              <option value="file">file</option>
+              <option value="terminal">terminal</option>
+            </select>
+          </div>
+          <button id="btn-refresh-audit" type="button" class="btn btn-primary">重新整理</button>
+        </div>
+        <div class="card table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>時間</th>
+                <th>類別</th>
+                <th>動作</th>
+                <th>目標</th>
+                <th>狀態</th>
+                <th>來源 IP</th>
+                <th>詳細資訊</th>
+              </tr>
+            </thead>
+            <tbody id="audit-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 1. Token Modal -->
+  <div id="token-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="token-modal-title">
+    <div class="modal-card">
+      <h3 id="token-modal-title" class="modal-title">設定管理員 API Token</h3>
+      <p class="muted-xs">僅暫存於瀏覽器 sessionStorage（分頁關閉自動清除），用於系統控制、檔案管理與 PTY 單次票證核發。</p>
+      <input id="token-input" type="password" placeholder="輸入伺服器 API_TOKEN..." class="input-field w-full" />
+      <div id="token-cap-status" class="cap-status-box muted-xs">尚未查詢執行環境與權限策略。</div>
+      <div class="modal-actions">
+        <button id="btn-token-clear" type="button" class="btn btn-danger">清除</button>
+        <button id="btn-token-cancel" type="button" class="btn btn-secondary">取消</button>
+        <button id="btn-token-save" type="button" class="btn btn-primary">儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Confirm Modal -->
+  <div id="confirm-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-card">
+      <h3 id="confirm-title" class="modal-title">確認操作</h3>
+      <p id="confirm-message" class="modal-message"></p>
+      <div class="modal-actions">
+        <button id="btn-confirm-cancel" type="button" class="btn btn-secondary">取消</button>
+        <button id="btn-confirm-ok" type="button" class="btn btn-danger">確認執行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Prompt Modal -->
+  <div id="prompt-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="prompt-title">
+    <div class="modal-card">
+      <h3 id="prompt-title" class="modal-title">輸入名稱</h3>
+      <p id="prompt-message" class="modal-message"></p>
+      <input id="prompt-input" type="text" class="input-field w-full" />
+      <div class="modal-actions">
+        <button id="btn-prompt-cancel" type="button" class="btn btn-secondary">取消</button>
+        <button id="btn-prompt-ok" type="button" class="btn btn-primary">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Container Logs Modal -->
+  <div id="container-logs-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="container-logs-title">
+    <div class="modal-card modal-lg">
+      <div class="card-header">
+        <h3 id="container-logs-title" class="modal-title">容器日誌</h3>
+        <div class="toolbar-group">
+          <button id="btn-container-logs-refresh" type="button" class="btn btn-secondary btn-sm">重新整理</button>
+          <button id="btn-container-logs-close" type="button" class="btn btn-primary btn-sm">關閉</button>
+        </div>
+      </div>
+      <pre id="container-logs-body" class="logs-box modal-logs-box"></pre>
+    </div>
+  </div>
+
+  <!-- Local self-hosted vendor scripts (optional; built-in native fallback activates automatically if absent) -->
+  <script src="/assets/vendor/chart.umd.min.js"></script>
+  <script src="/assets/vendor/xterm.js"></script>
+  <script src="/assets/vendor/addon-fit.js"></script>
+  <script type="module" src="/assets/app.js"></script>
+</body>
+</html>
